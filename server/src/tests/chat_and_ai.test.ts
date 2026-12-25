@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStore } from '../store/memoryStore.js';
 import { RedisBus } from '../services/redis.js';
 import { createApp } from '../app.js';
@@ -41,23 +41,43 @@ describe('Fan Chat Moderation, Rate Limiting & Grounded Ask the Match', () => {
     expect(history.body.messages).toHaveLength(0);
   });
 
-  it('enforces chat rate limit of 5 messages per 10 seconds', async () => {
-    for (let i = 1; i <= 5; i++) {
-      const ok = await request(app)
+  it('enforces one message per 5 seconds and 10 messages per minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const first = await request(app)
         .post('/api/matches/demo/chat')
         .set('Authorization', `Bearer ${fanToken}`)
-        .send({ text: `Go India! cheer #${i}` });
-      expect(ok.status).toBe(201);
+        .send({ text: 'First message' });
+      expect(first.status).toBe(201);
+
+      const tooSoon = await request(app)
+        .post('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Too soon' });
+      expect(tooSoon.status).toBe(429);
+
+      vi.setSystemTime(Date.now() + 5_100);
+      for (let i = 2; i <= 10; i++) {
+        vi.setSystemTime(Date.now() + 5_100);
+        const ok = await request(app)
+          .post('/api/matches/demo/chat')
+          .set('Authorization', `Bearer ${fanToken}`)
+          .send({ text: `Message ${i}` });
+        expect(ok.status).toBe(201);
+      }
+
+      vi.setSystemTime(Date.now() + 5_100);
+      const eleventh = await request(app)
+        .post('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Message 11' });
+      expect(eleventh.status).toBe(429);
+
+      const history = await request(app).get('/api/matches/demo/chat');
+      expect(history.body.messages).toHaveLength(10);
+    } finally {
+      vi.useRealTimers();
     }
-
-    const sixth = await request(app)
-      .post('/api/matches/demo/chat')
-      .set('Authorization', `Bearer ${fanToken}`)
-      .send({ text: 'Message number 6 too fast' });
-    expect(sixth.status).toBe(429);
-
-    const history = await request(app).get('/api/matches/demo/chat');
-    expect(history.body.messages).toHaveLength(5);
   });
 
   it('answers Ask the Match using verified DB stats and refuses unsupported questions', async () => {

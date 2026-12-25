@@ -28,6 +28,9 @@ Updated: 2026-12-23
   - Bonus features: PWA manifest + offline scorecard service worker, browser wicket notifications toggle, Web Speech API voice input for Ask the Match.
 
 ## Verification Results (Actually Run)
+- **2026-12-25 live memory-preview smoke**: Health, fan/admin auth, the `/api/admin/matches/demo/simulate` alias, live simulator persistence, and `/ws` replay were exercised against a running server.
+- `/ws?matchId=demo&since=15` replay verified ordered sequences `16-24` with `sync_complete`.
+- Chat limits aligned to one message per 5 seconds and 10 messages per minute.
 - `npm --prefix server run db:generate`: **PASS** (Prisma Client v6.19.3 generated in 170ms)
 - `npx --prefix server tsc -p server/tsconfig.json`: **PASS** (0 errors)
 - `npm --prefix client run build`: **PASS** (TypeScript + Vite production bundle built in 1.29s)

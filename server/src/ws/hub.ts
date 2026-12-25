@@ -111,6 +111,7 @@ export class MatchWebSocketHub {
       const match = await this.store.getMatch(client.matchId);
       if (!match) {
         this.sendJson(client.ws, { type: 'error', message: `Match '${client.matchId}' not found.` });
+        client.ws.close(1008, 'Match not found');
         client.replaying = false;
         return;
       }
@@ -137,8 +138,20 @@ export class MatchWebSocketHub {
       }
 
       // Drain any live events that arrived while DB replay query ran, strictly deduplicated
-      const pending = client.liveBuffer.splice(0, client.liveBuffer.length);
+      const pending = client.liveBuffer
+        .splice(0, client.liveBuffer.length)
+        .sort((a, b) => {
+          if (a.type === 'ball' && b.type === 'ball') return a.seq - b.seq;
+          if (a.type === 'ball') return -1;
+          if (b.type === 'ball') return 1;
+          return 0;
+        });
+      let highestBufferedBall = client.lastSentSeq;
       for (const event of pending) {
+        if (event.type === 'ball') {
+          if (event.seq <= highestBufferedBall) continue;
+          highestBufferedBall = event.seq;
+        }
         this.deliverToClient(client, event);
       }
 

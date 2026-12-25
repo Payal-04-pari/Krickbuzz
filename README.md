@@ -76,12 +76,12 @@ This explicitly opts into the isolated in-memory store and local single-instance
 - `GET /api/matches/:id`
 - `GET /api/matches/:id/balls?since=<seq>` → `{ "balls": [...] }`
 - `GET /api/matches/:id/scorecard`
-- `POST /api/matches/:id/simulate` (admin only; actions: `step`, `start`, `stop`, `reset`)
+- `POST /api/matches/:id/simulate` or `POST /api/admin/matches/:id/simulate` (admin only; actions: `step`, `start`, `stop`, `reset`)
 - `POST /api/matches/:id/predictions` `{ innings, over, bucket }` (`0-5`, `6-10`, `11+`)
 - `GET /api/matches/:id/predictions/me`
 - `GET /api/matches/:id/leaderboard`
 - `GET /api/matches/:id/chat`
-- `POST /api/matches/:id/chat` `{ text }` (5 msgs / 10s -> HTTP 429; abuse -> HTTP 422)
+- `POST /api/matches/:id/chat` `{ text }` (1 msg / 5s and 10 msgs / minute -> HTTP 429; abuse -> HTTP 422)
 - `POST /api/matches/:id/ask` `{ question }` → `{ "answer": "...", "grounded": true, "refused": boolean }`
 - `WS /ws?matchId=<id>&since=<seq>` → `{ "type": "ball", "seq": <int>, "ball": {...}, "score": {...} }`
 

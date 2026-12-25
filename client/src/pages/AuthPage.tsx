@@ -115,7 +115,7 @@ export function AuthPage({ onSuccess }: { onSuccess: () => void }) {
         <div className="notice notice-info" style={{ marginTop: 14 }}>
           <strong>Seeded demo accounts</strong> (after <code>db:seed</code> or memory preview):<br />
           Fan: <code>fan@krikbuzz.live</code> / <code>Fan@12345</code><br />
-          Admin: <code>admin@krikbuzz.live</code> / <code>Admin@12345</code>
+          Admin: <code>admin@krikbuzz.live</code> / <code>Admin@12345</code> (or your <code>SEED_ADMIN_PASSWORD</code>)
         </div>
       </div>
     </div>

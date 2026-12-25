@@ -9,8 +9,11 @@ const chatSchema = z.object({
   text: z.string().trim().min(1, 'Message cannot be empty.').max(280, 'Message must be 280 characters or fewer.'),
 });
 
-const CHAT_RATE_LIMIT_MAX = 5;
-const CHAT_RATE_LIMIT_WINDOW_MS = 10_000;
+const CHAT_ONE_PER_WINDOW_MS = 5_000;
+const CHAT_MAX_PER_10S = 5;
+const CHAT_MAX_PER_MINUTE = 10;
+const CHAT_10S_WINDOW_MS = 10_000;
+const CHAT_1M_WINDOW_MS = 60_000;
 
 export function createChatRouter(store: AppStore, bus: PubSubBus): Router {
   const router = Router({ mergeParams: true });
@@ -47,17 +50,45 @@ export function createChatRouter(store: AppStore, bus: PubSubBus): Router {
         return;
       }
 
-      // Enforce 5 messages per 10 seconds per user per match
-      const rl = await bus.checkRateLimit(
-        `chat:${match.id}:${req.user!.id}`,
-        CHAT_RATE_LIMIT_MAX,
-        CHAT_RATE_LIMIT_WINDOW_MS,
+      // Enforce both anti-spam windows: one message per 5 seconds and 10 per minute.
+      const cooldown = await bus.checkRateLimit(
+        `chat:${match.id}:${req.user!.id}:cooldown`,
+        1,
+        CHAT_ONE_PER_WINDOW_MS,
       );
-      if (!rl.allowed) {
-        res.setHeader('Retry-After', String(rl.retryAfterSec));
+      if (!cooldown.allowed) {
+        res.setHeader('Retry-After', String(cooldown.retryAfterSec));
         res.status(429).json({
-          error: `Rate limit exceeded: max ${CHAT_RATE_LIMIT_MAX} messages per 10 seconds. Try again in ${rl.retryAfterSec}s.`,
-          retryAfterSec: rl.retryAfterSec,
+          error: `Please wait ${cooldown.retryAfterSec}s before sending another message.`,
+          retryAfterSec: cooldown.retryAfterSec,
+        });
+        return;
+      }
+
+      const tenSecondLimit = await bus.checkRateLimit(
+        `chat:${match.id}:${req.user!.id}:10s`,
+        CHAT_MAX_PER_10S,
+        CHAT_10S_WINDOW_MS,
+      );
+      if (!tenSecondLimit.allowed) {
+        res.setHeader('Retry-After', String(tenSecondLimit.retryAfterSec));
+        res.status(429).json({
+          error: `Rate limit exceeded: max ${CHAT_MAX_PER_10S} messages per 10 seconds. Try again in ${tenSecondLimit.retryAfterSec}s.`,
+          retryAfterSec: tenSecondLimit.retryAfterSec,
+        });
+        return;
+      }
+
+      const minuteLimit = await bus.checkRateLimit(
+        `chat:${match.id}:${req.user!.id}:1m`,
+        CHAT_MAX_PER_MINUTE,
+        CHAT_1M_WINDOW_MS,
+      );
+      if (!minuteLimit.allowed) {
+        res.setHeader('Retry-After', String(minuteLimit.retryAfterSec));
+        res.status(429).json({
+          error: `Rate limit exceeded: max ${CHAT_MAX_PER_MINUTE} messages per minute. Try again in ${minuteLimit.retryAfterSec}s.`,
+          retryAfterSec: minuteLimit.retryAfterSec,
         });
         return;
       }
@@ -90,7 +121,7 @@ export function createChatRouter(store: AppStore, bus: PubSubBus): Router {
 
       res.status(201).json({
         message,
-        rateLimitRemaining: rl.remaining,
+        rateLimitRemaining: minuteLimit.remaining,
         moderationProvider: moderation.provider,
       });
     } catch (err) {

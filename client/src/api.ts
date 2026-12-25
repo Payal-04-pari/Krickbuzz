@@ -113,7 +113,7 @@ export const api = {
 
   simulate: (id: string, action: 'step' | 'start' | 'stop' | 'reset', count = 1) =>
     request<{ status: string; count?: number; match?: MatchInfo; live?: LiveScoreSnapshot }>(
-      `/api/matches/${id}/simulate`,
+      `/api/admin/matches/${id}/simulate`,
       {
         method: 'POST',
         body: JSON.stringify({ action, count }),

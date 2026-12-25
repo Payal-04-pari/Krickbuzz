@@ -81,7 +81,7 @@ describe('API Contract Tests', () => {
     expect(asFan.status).toBe(403);
 
     const asAdmin = await request(app)
-      .post('/api/matches/demo/simulate')
+      .post('/api/admin/matches/demo/simulate')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ action: 'step', count: 3 });
     expect(asAdmin.status).toBe(200);

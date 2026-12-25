@@ -36,6 +36,7 @@ export function createApp(deps: AppDependencies) {
   app.use('/api/health', createHealthRouter(deps.bus, () => getWsCount()));
   app.use('/api/auth', createAuthRouter(deps.store));
   app.use('/api/matches', createMatchesRouter(matchService, (id) => getWsCount(id)));
+  app.use('/api/admin/matches', createMatchesRouter(matchService, (id) => getWsCount(id)));
   app.use('/api/matches', createPredictionsRouter(deps.store, predictions));
   app.use('/api/matches', createChatRouter(deps.store, deps.bus));
   app.use('/api/matches', createAskRouter(deps.store));
