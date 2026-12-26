@@ -1,18 +1,14 @@
+import { demoStore } from './demoStore';
 import type {
   AskResponse,
-  BallRecord,
-  ChatMessage,
   FullScorecard,
-  InningsSummary,
   LeaderboardEntry,
-  LiveScoreSnapshot,
   MatchInfo,
   PredictionBucket,
   PredictionRecord,
   PublicUser,
 } from './types';
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 const TOKEN_KEY = 'krikbuzz_token';
 
 export function getStoredToken(): string | null {
@@ -28,8 +24,9 @@ export function setStoredToken(token: string | null): void {
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);
   } catch {
-    // Ignore storage errors
+    // Demo sign-in remains available for the current page session.
   }
+  if (!token) demoStore.logout();
 }
 
 export class ApiError extends Error {
@@ -39,93 +36,81 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = getStoredToken();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...((options.headers as Record<string, string>) || {}),
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
-  }
-  return data;
+function currentUser(): PublicUser | null {
+  return demoStore.me();
 }
 
 export const api = {
-  health: () =>
-    request<{ status: string; pubsub?: string; store?: string; geminiConfigured?: boolean; wsClients?: number }>(
-      '/api/health',
-    ),
+  async health() {
+    return demoStore.health();
+  },
 
-  signup: (payload: { name: string; email: string; password: string }) =>
-    request<{ token: string; user: PublicUser }>('/api/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  async signup(payload: { name: string; email: string; password: string }) {
+    if (!payload.name.trim() || !payload.email.trim() || !payload.password) {
+      throw new ApiError('Enter your name, email, and password.', 400);
+    }
+    return demoStore.signup(payload.name, payload.email);
+  },
 
-  login: (payload: { email: string; password: string }) =>
-    request<{ token: string; user: PublicUser }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  async login(payload: { email: string; password: string }) {
+    if (!payload.email.trim() || !payload.password) {
+      throw new ApiError('Enter your email and password.', 400);
+    }
+    return demoStore.login(payload.email);
+  },
 
-  me: () => request<{ user: PublicUser }>('/api/auth/me'),
+  async me() {
+    const user = currentUser();
+    if (!user) throw new ApiError('No demo user is signed in.', 401);
+    return { user };
+  },
 
-  getMatches: () => request<{ matches: MatchInfo[] }>('/api/matches'),
+  async getMatches() {
+    return { matches: demoStore.getMatches() };
+  },
 
-  getMatch: (id: string) =>
-    request<{ match: MatchInfo; live: LiveScoreSnapshot; inningsSummaries: InningsSummary[] }>(`/api/matches/${id}`),
+  async getMatch(id: string) {
+    return demoStore.getMatch(id);
+  },
 
-  getBalls: (id: string, since = 0) =>
-    request<{ balls: BallRecord[]; lastSeq: number }>(`/api/matches/${id}/balls?since=${since}`),
+  async getBalls(id: string, since = 0) {
+    return demoStore.getBalls(id, since);
+  },
 
-  getScorecard: (id: string) => request<FullScorecard>(`/api/matches/${id}/scorecard`),
+  async getScorecard(id: string): Promise<FullScorecard> {
+    return demoStore.getScorecard(id);
+  },
 
-  getLeaderboard: (id: string) => request<{ leaderboard: LeaderboardEntry[] }>(`/api/matches/${id}/leaderboard`),
+  async getLeaderboard(_id: string): Promise<{ leaderboard: LeaderboardEntry[] }> {
+    return { leaderboard: demoStore.getLeaderboard() };
+  },
 
-  getMyPredictions: (id: string) => request<{ predictions: PredictionRecord[] }>(`/api/matches/${id}/predictions/me`),
+  async getMyPredictions(_id: string): Promise<{ predictions: PredictionRecord[] }> {
+    const user = currentUser();
+    return { predictions: user ? demoStore.getPredictions(user.id) : [] };
+  },
 
-  submitPrediction: (id: string, payload: { innings: number; over: number; bucket: PredictionBucket }) =>
-    request<{ prediction: PredictionRecord }>(`/api/matches/${id}/predictions`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+  async submitPrediction(id: string, payload: { innings: number; over: number; bucket: PredictionBucket }) {
+    const prediction = demoStore.submitPrediction(currentUser(), id, payload);
+    return { prediction };
+  },
 
-  getChat: (id: string) => request<{ messages: ChatMessage[] }>(`/api/matches/${id}/chat`),
+  async getChat(id: string) {
+    return { messages: demoStore.getChat(id) };
+  },
 
-  sendChat: (id: string, text: string) =>
-    request<{ message: ChatMessage; rateLimitRemaining?: number }>(`/api/matches/${id}/chat`, {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-    }),
+  async sendChat(id: string, text: string) {
+    if (!text.trim()) throw new ApiError('Enter a message first.', 400);
+    const message = demoStore.sendChat(currentUser(), id, text);
+    return { message };
+  },
 
-  askMatch: (id: string, question: string) =>
-    request<AskResponse>(`/api/matches/${id}/ask`, {
-      method: 'POST',
-      body: JSON.stringify({ question }),
-    }),
+  async askMatch(id: string, question: string): Promise<AskResponse> {
+    return demoStore.askMatch(id, question);
+  },
 
-  simulate: (id: string, action: 'step' | 'start' | 'stop' | 'reset', count = 1) =>
-    request<{ status: string; count?: number; match?: MatchInfo; live?: LiveScoreSnapshot }>(
-      `/api/admin/matches/${id}/simulate`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ action, count }),
-      },
-    ),
+  async simulate(id: string, action: 'step' | 'start' | 'stop' | 'reset', count = 1) {
+    if (id !== 'demo') throw new ApiError('Demo match not found.', 404);
+    return demoStore.simulate(action, count);
+  },
 };
-
-export function getWsUrl(matchId: string, since: number): string {
-  if (API_BASE) {
-    const wsBase = API_BASE.replace(/^http/, 'ws');
-    return `${wsBase}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
-  }
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
-}

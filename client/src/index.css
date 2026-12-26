@@ -352,7 +352,7 @@ a:focus-visible {
 /* Match Centre Layout */
 .match-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -367,6 +367,7 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
 /* Scoreboard */

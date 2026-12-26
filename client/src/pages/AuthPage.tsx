@@ -55,7 +55,7 @@ export function AuthPage({ onSuccess }: { onSuccess: () => void }) {
           {mode === 'login' ? 'Welcome back, fan!' : 'Create your fan account'}
         </h1>
         <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: 16 }}>
-          Predict overs, join live chat, and track your leaderboard rank.
+          Demo sign-in is stored in this browser only. No account service or backend is contacted.
         </p>
 
         <form onSubmit={handleSubmit}>
@@ -113,9 +113,9 @@ export function AuthPage({ onSuccess }: { onSuccess: () => void }) {
         )}
 
         <div className="notice notice-info" style={{ marginTop: 14 }}>
-          <strong>Seeded demo accounts</strong> (after <code>db:seed</code> or memory preview):<br />
-          Fan: <code>fan@krikbuzz.live</code> / <code>Fan@12345</code><br />
-          Admin: <code>admin@krikbuzz.live</code> / <code>Admin@12345</code> (or your <code>SEED_ADMIN_PASSWORD</code>)
+          <strong>Demo accounts</strong><br />
+          Fan: <code>fan@krikbuzz.live</code> with any password (6+ characters)<br />
+          Admin controls: <code>admin@krikbuzz.live</code> with any password (6+ characters)
         </div>
       </div>
     </div>

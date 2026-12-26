@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krikbuzz-live-v1';
+const CACHE_NAME = 'krikbuzz-demo-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -20,38 +20,33 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Network-first for API scorecard so offline fans keep last cached scorecard
-  if (url.pathname.startsWith('/api/matches/') && url.pathname.endsWith('/scorecard') && request.method === 'GET') {
+  if (url.origin !== self.location.origin || request.method !== 'GET') {
+    return;
+  }
+
+  if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          return res;
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          return response;
         })
-        .catch(() => caches.match(request)),
+        .catch(async () => (await caches.match('/index.html')) || Response.error()),
     );
     return;
   }
 
-  // Skip WebSocket / mutating API calls
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) {
-    return;
-  }
-
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request)
-          .then((res) => {
-            if (request.method === 'GET' && res.status === 200) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            }
-            return res;
-          })
-          .catch(() => caches.match('/index.html')),
-    ),
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    }),
   );
 });

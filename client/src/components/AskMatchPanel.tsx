@@ -74,7 +74,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
     <section className="card" aria-label="Ask the match AI analyst">
       <div className="card-title">
         <span>Ask the Match</span>
-        <span className="badge badge-green">Grounded DB Stats</span>
+        <span className="badge badge-green">Demo Match Stats</span>
       </div>
 
       <form onSubmit={handleSubmit} className="chat-form">
@@ -131,7 +131,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
       {response && (
         <div className={`notice ${response.refused ? 'notice-info' : 'notice-success'}`} role="status">
           <div style={{ fontSize: '0.72rem', opacity: 0.85, marginBottom: 3, fontWeight: 700 }}>
-            {response.provider === 'gemini' ? 'Gemini AI · Verified Stats' : 'Verified Match Database'}
+            {response.provider === 'gemini' ? 'Gemini AI · Verified Stats' : 'Local Demo Match Stats'}
             {response.refused ? ' · Refused (Out of Scope)' : ''}
           </div>
           <div>{response.answer}</div>

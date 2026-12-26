@@ -40,7 +40,7 @@ export function ChatPanel({ matchId, messages, onGoLogin }: ChatPanelProps) {
     <section className="card" aria-label="Live fan chat">
       <div className="card-title">
         <span>Fan Chat</span>
-        <span className="badge badge-blue">5 / 10s · AI Mod</span>
+        <span className="badge badge-blue">Browser demo</span>
       </div>
 
       <div className="chat-list" role="log" aria-live="polite">

@@ -1,10 +1,10 @@
-import type { ConnectionState } from '../hooks/useMatchSocket';
+import type { SimulationState } from '../hooks/useMatchSimulation';
 import type { LiveScoreSnapshot, MatchInfo } from '../types';
 
 interface ScoreboardProps {
   match: MatchInfo;
   live: LiveScoreSnapshot;
-  wsStatus: ConnectionState;
+  simulationStatus: SimulationState;
   lastSeq: number;
   notificationsEnabled: boolean;
   onToggleNotifications: () => void;
@@ -23,19 +23,12 @@ function ballChipClass(label: string): string {
 export function Scoreboard({
   match,
   live,
-  wsStatus,
+  simulationStatus,
   lastSeq,
   notificationsEnabled,
   onToggleNotifications,
 }: ScoreboardProps) {
-  const statusLabel =
-    wsStatus === 'live'
-      ? 'LIVE'
-      : wsStatus === 'reconnecting'
-        ? 'RECONNECTING'
-        : wsStatus === 'offline'
-          ? 'OFFLINE'
-          : 'CONNECTING';
+  const statusLabel = simulationStatus === 'live' ? 'DEMO LIVE' : 'STARTING';
 
   return (
     <section className="scoreboard" aria-live="polite" aria-label="Live scoreboard">
@@ -49,7 +42,7 @@ export function Scoreboard({
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span className={`badge ${wsStatus === 'live' ? 'badge-live' : 'badge-amber'}`}>
+          <span className={`badge ${simulationStatus === 'live' ? 'badge-live' : 'badge-amber'}`}>
             <span className="dot-pulse" aria-hidden="true" />
             {statusLabel}
           </span>

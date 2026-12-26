@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { useMatchSocket } from '../hooks/useMatchSocket';
+import { useMatchSimulation } from '../hooks/useMatchSimulation';
 import type {
   BallRecord,
   ChatMessage,
@@ -22,8 +22,6 @@ import { AskMatchPanel } from '../components/AskMatchPanel';
 import { InningsSummaryCard } from '../components/InningsSummaryCard';
 
 type CenterTab = 'commentary' | 'scorecard' | 'ask';
-
-const SCORECARD_CACHE_PREFIX = 'krikbuzz_scorecard_';
 
 interface MatchCentrePageProps {
   matchId: string;
@@ -46,13 +44,8 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
   const refreshScorecard = useCallback(async () => {
-    try {
-      const sc = await api.getScorecard(matchId);
-      setScorecard(sc);
-      localStorage.setItem(`${SCORECARD_CACHE_PREFIX}${matchId}`, JSON.stringify(sc));
-    } catch {
-      // Ignore offline refresh errors; cached scorecard stays visible
-    }
+    const sc = await api.getScorecard(matchId);
+    setScorecard(sc);
   }, [matchId]);
 
   const refreshUserPredictions = useCallback(async () => {
@@ -60,12 +53,8 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
       setMyPredictions([]);
       return;
     }
-    try {
-      const res = await api.getMyPredictions(matchId);
-      setMyPredictions(res.predictions);
-    } catch {
-      // Ignore
-    }
+    const res = await api.getMyPredictions(matchId);
+    setMyPredictions(res.predictions);
   }, [matchId, user]);
 
   useEffect(() => {
@@ -89,25 +78,10 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
         setScorecard(scRes);
         setLeaderboard(lbRes.leaderboard);
         setChatMessages(chatRes.messages);
-        localStorage.setItem(`${SCORECARD_CACHE_PREFIX}${matchId}`, JSON.stringify(scRes));
       })
       .catch(() => {
         if (!active) return;
-        // Offline fallback: show cached scorecard if available
-        try {
-          const cached = localStorage.getItem(`${SCORECARD_CACHE_PREFIX}${matchId}`);
-          if (cached) {
-            const parsed = JSON.parse(cached) as FullScorecard;
-            setScorecard(parsed);
-            setLive(parsed.live);
-            setSummaries(parsed.inningsSummaries);
-            setError('Showing offline cached scorecard — live updates paused until reconnected.');
-            return;
-          }
-        } catch {
-          // Ignore cache error
-        }
-        setError('Could not load match data. Ensure the backend server is running.');
+        setError('Could not initialize the local demo match.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -122,10 +96,11 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
     void refreshUserPredictions();
   }, [refreshUserPredictions]);
 
-  const { status: wsStatus, lastSeq, setSeqSafe } = useMatchSocket({
+  const { status: simulationStatus, lastSeq, setSeqSafe } = useMatchSimulation({
     matchId,
     onBall: (ball, nextLive, replay) => {
       setLive(nextLive);
+      void api.getMatch(matchId).then((res) => setMatch(res.match));
       setBalls((prev) => {
         if (prev.some((b) => b.seq === ball.seq)) return prev;
         return [...prev, ball];
@@ -139,11 +114,6 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
         void refreshScorecard();
       }
     },
-    onCommentary: (seq, commentary, commentaryBy) => {
-      setBalls((prev) =>
-        prev.map((b) => (b.seq === seq ? { ...b, commentary, commentaryBy } : b)),
-      );
-    },
     onChat: (msg) => {
       setChatMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     },
@@ -156,11 +126,22 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
     },
     onMatchReset: (resetMatch) => {
       setMatch(resetMatch);
-      setBalls([]);
-      setSummaries([]);
       setMyPredictions([]);
-      void refreshScorecard();
-      void api.getLeaderboard(matchId).then((r) => setLeaderboard(r.leaderboard)).catch(() => {});
+      void Promise.all([
+        api.getMatch(matchId),
+        api.getBalls(matchId, 0),
+        api.getScorecard(matchId),
+        api.getLeaderboard(matchId),
+        api.getChat(matchId),
+      ]).then(([matchRes, ballsRes, scorecardRes, leaderboardRes, chatRes]) => {
+        setMatch(matchRes.match);
+        setLive(matchRes.live);
+        setBalls(ballsRes.balls);
+        setScorecard(scorecardRes);
+        setSummaries(matchRes.inningsSummaries);
+        setLeaderboard(leaderboardRes.leaderboard);
+        setChatMessages(chatRes.messages);
+      });
     },
   });
 
@@ -184,7 +165,7 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
     return (
       <div className="container">
         <div className="card empty-state" style={{ marginTop: 20 }}>
-          Connecting to Krikbuzz Live Match Centre…
+          Loading the local demo match…
         </div>
       </div>
     );
@@ -214,7 +195,7 @@ export function MatchCentrePage({ matchId, onGoLogin }: MatchCentrePageProps) {
           <Scoreboard
             match={match}
             live={live}
-            wsStatus={wsStatus}
+            simulationStatus={simulationStatus}
             lastSeq={lastSeq}
             notificationsEnabled={notificationsEnabled}
             onToggleNotifications={toggleNotifications}

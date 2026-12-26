@@ -11,7 +11,7 @@ export function HomePage({ onOpenMatch }: { onOpenMatch: (id: string) => void })
     api
       .getMatches()
       .then((res) => setMatches(res.matches))
-      .catch(() => setError('Could not reach the Krikbuzz Live API. Make sure the backend server is running.'))
+      .catch(() => setError('Could not load the local demo match. Please refresh the page.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -20,16 +20,16 @@ export function HomePage({ onOpenMatch }: { onOpenMatch: (id: string) => void })
       <section className="hero">
         <span className="badge badge-live" style={{ width: 'fit-content' }}>
           <span className="dot-pulse" aria-hidden="true" />
-          Always-Live Real-Time Cricket Engine
+          Frontend-Only Cricket Demo
         </span>
         <h1>
-          Every ball in <span className="hero-accent">under a second.</span>
+          Every ball in <span className="hero-accent">your browser.</span>
           <br />
-          Never miss a delivery.
+          No backend required.
         </h1>
         <p className="hero-sub">
-          Sub-second WebSocket fan-out with sequence-number replay, Redis Pub/Sub scaling,
-          grounded AI commentary &amp; Q&amp;A, over-by-over predictions, and AI-moderated fan chat.
+          Follow a simulated match with automatic score updates, ball-by-ball commentary, predictions,
+          a demo leaderboard, and local fan chat.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button className="btn btn-primary" onClick={() => onOpenMatch('demo')}>
@@ -56,7 +56,7 @@ export function HomePage({ onOpenMatch }: { onOpenMatch: (id: string) => void })
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <span className="badge badge-live">
                   <span className="dot-pulse" aria-hidden="true" />
-                  {m.status.toUpperCase()}
+                  DEMO {m.status.toUpperCase()}
                 </span>
                 <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                   {m.activeViewers ?? 0} watching
@@ -92,27 +92,27 @@ export function HomePage({ onOpenMatch }: { onOpenMatch: (id: string) => void })
 
       <section className="feature-grid" aria-label="Platform capabilities">
         <div className="card">
-          <div className="card-title">Replay-Safe Realtime</div>
+          <div className="card-title">Automatic Match Simulation</div>
           <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Every ball carries a monotonic sequence ID. Reconnect after losing signal and catch up in strict order.
+            Demo deliveries update the scoreboard and commentary every four seconds, entirely in your browser.
           </p>
         </div>
         <div className="card">
-          <div className="card-title">Zero-Hallucination AI</div>
+          <div className="card-title">Match Stats Q&amp;A</div>
           <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Gemini commentary runs asynchronously; Ask the Match answers exclusively from verified database stats.
+            Ask the match about its current score, run rate, top scorer, wickets, and extras.
           </p>
         </div>
         <div className="card">
           <div className="card-title">Predictions &amp; Board</div>
           <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Predict 0–5, 6–10, or 11+ before each over locks. Earn 10 for exact hits, 3 for adjacent buckets.
+            Predict 0–5, 6–10, or 11+ before each over locks and see demo points on the leaderboard.
           </p>
         </div>
         <div className="card">
-          <div className="card-title">Safe Live Chat</div>
+          <div className="card-title">Local Fan Chat</div>
           <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Redis sliding-window rate limit (5 msgs / 10s) and AI moderation blocking abuse before broadcast.
+            Sign in to post messages in this browser-local demo chat.
           </p>
         </div>
       </section>

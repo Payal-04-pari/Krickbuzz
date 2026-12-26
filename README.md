@@ -1,6 +1,8 @@
 # Krikbuzz Live — Real-Time Cricket Match Centre with AI
 
-A mobile-first, real-time cricket match centre featuring sub-second WebSocket fan-out, sequence-number reconnect replay, Redis Pub/Sub scaling, grounded Google Gemini AI commentary and Q&A, over-by-over predictions with live leaderboard, and AI-moderated fan chat.
+Krikbuzz Live is a mobile-first cricket match centre. Its standalone frontend demonstrates a live score, commentary, predictions, leaderboard, and fan chat with local demo data.
+
+The deployed frontend is a standalone browser demo: it uses centralized in-memory demo data and simulates match events locally. The server, database, Redis, and AI source remain in the repository but are not required to run or deploy the frontend.
 
 ## Tech Stack
 - **Frontend**: React 19 + Vite + TypeScript (dark navy sports theme, mobile-first 375px+, PWA offline scorecard, Web Speech voice input, wicket alerts)
@@ -11,51 +13,27 @@ A mobile-first, real-time cricket match centre featuring sub-second WebSocket fa
 - **Auth**: JWT + bcrypt (`fan` and `admin` roles enforced server-side)
 - **Testing**: Vitest + Supertest + 50-client WebSocket load & replay test
 
-## Quick Start (Docker + Postgres + Redis)
+## Frontend Quick Start
 
-1. **Copy environment template**
-   ```bash
-   cp .env.example .env
-   ```
-   Set at minimum:
-   - `JWT_SECRET` (long random string)
-   - `GEMINI_API_KEY` (optional to boot; required for live Gemini phrasing/moderation/summaries)
+The frontend does not call an API or open a WebSocket. Its demo match, predictions, leaderboard, chat, and sign-in state run in the browser.
 
-2. **Start PostgreSQL and Redis**
-   ```bash
-   npm run docker:up
-   ```
-
-3. **Install dependencies, push schema, and seed demo data**
-   ```bash
-   npm --prefix server install
-   npm --prefix client install
-   npm run db:generate
-   npm run db:push
-   npm run db:seed
-   ```
-   Seeded accounts:
-   - Admin: `admin@krikbuzz.live` / `Admin@12345` (override via `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`)
-   - Fan: `fan@krikbuzz.live` / `Fan@12345`
-
-4. **Run server and client**
-   ```bash
-   npm run dev:server
-   npm run dev:client
-   ```
-   - Frontend: `http://localhost:5173`
-   - API: `http://localhost:4000/api`
-   - WebSocket: `ws://localhost:4000/ws?matchId=demo&since=0`
-
-## Quick Preview Without Docker (In-Memory Opt-In Only)
-To preview the app quickly without PostgreSQL/Redis running:
-```bash
-# PowerShell
-$env:USE_IN_MEMORY_STORE="true"; npm run dev:server
+```powershell
+npm install --prefix client
+npm run dev --prefix client
 ```
-This explicitly opts into the isolated in-memory store and local single-instance Pub/Sub emitter. Never use `USE_IN_MEMORY_STORE=true` in production.
 
-## Environment Variables
+Open `http://localhost:5173`. To create and preview the production build:
+
+```powershell
+npm run build --prefix client
+npm run preview --prefix client
+```
+
+## Vercel Frontend Deployment
+
+Deploy the repository root on Vercel. The root `vercel.json` installs and builds only `client`, publishes `client/dist`, and rewrites app routes to the SPA entry point. No backend URL or environment variables are needed. The frontend demo data is browser-local and is not shared across visitors or persisted to a server.
+
+## Backend Environment Variables (Not Needed for Frontend Deployment)
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -85,12 +63,12 @@ This explicitly opts into the isolated in-memory store and local single-instance
 - `POST /api/matches/:id/ask` `{ question }` → `{ "answer": "...", "grounded": true, "refused": boolean }`
 - `WS /ws?matchId=<id>&since=<seq>` → `{ "type": "ball", "seq": <int>, "ball": {...}, "score": {...} }`
 
-## Tests & Load Test
+## Frontend Build
 ```bash
-npm test          # Vitest unit, contract, prediction, chat/AI, and 50-client WS tests
-npm run loadtest  # Standalone 50-client WS latency test against a running server
-npm run build     # TypeScript + Vite production build for server and client
+npm run build --prefix client
 ```
+
+The backend's tests and load test remain available for backend development but are not part of frontend deployment.
 
 ## Scaling to 2 Instances with Redis Pub/Sub (G1)
 Start two server processes sharing the same `DATABASE_URL` and `REDIS_URL`:

@@ -6,7 +6,7 @@ import type { MatchInfo } from '../types';
 export function AdminPage() {
   const { user } = useAuth();
   const [match, setMatch] = useState<MatchInfo | null>(null);
-  const [health, setHealth] = useState<{ status: string; pubsub?: string; store?: string; geminiConfigured?: boolean; wsClients?: number } | null>(null);
+  const [health, setHealth] = useState<{ store?: string; pubsub?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -56,24 +56,22 @@ export function AdminPage() {
 
       <div className="admin-grid">
         <div className="card">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Persistence Store</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Local Data Store</div>
           <div className="stat-value" style={{ textTransform: 'uppercase' }}>{health?.store || '—'}</div>
         </div>
         <div className="card">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Pub/Sub Hub</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Simulation Events</div>
           <div className="stat-value" style={{ textTransform: 'uppercase', color: 'var(--green)' }}>
             {health?.pubsub || '—'}
           </div>
         </div>
         <div className="card">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Connected WS Clients</div>
-          <div className="stat-value">{health?.wsClients ?? 0}</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Backend Connections</div>
+          <div className="stat-value">None</div>
         </div>
         <div className="card">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Gemini AI Key</div>
-          <div className="stat-value" style={{ color: health?.geminiConfigured ? 'var(--green)' : 'var(--amber)' }}>
-            {health?.geminiConfigured ? 'ACTIVE' : 'FALLBACK'}
-          </div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Match Q&amp;A</div>
+          <div className="stat-value" style={{ color: 'var(--green)' }}>DEMO STATS</div>
         </div>
       </div>
 
